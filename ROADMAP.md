@@ -38,3 +38,18 @@ None of these need outside data.
 - [x] 24. Unit toggle on the explorer: show acidity as pH or as hydrogen-ion concentration
 - [x] 25. Light / dark switch in the side rail that overrides the system setting, remembered on this device
 - [x] 26. Methods page: offer the NOAA Mauna Loa CO₂ file and the export script as downloads
+
+## Deeper tools
+
+None of these need outside data. The model's results must not change.
+
+- [x] 27. Scenarios page: download the two-path comparison as CSV
+- [ ] 28. Scenarios page: "when does each path cross?" table giving the first year each path falls below a chosen pH or Ω
+- [ ] 29. Scenarios page: add atmospheric CO₂ as a third measure on the comparison chart
+- [ ] 30. Chemistry page: seawater calculator (enter CO₂, alkalinity, temperature and salinity, get pH and Ω from the model)
+- [ ] 31. Timeline page: show how fast pH is falling per decade at each milestone
+- [ ] 32. Quiz: remember the best score on this device
+- [ ] 33. Explorer: sensitivity chart showing how much each dial moves pH in the chosen year
+- [ ] 34. Explorer: "Copy summary" button that copies the current readouts as plain text
+- [ ] 35. Methods page: shareable links for the sensor calculator settings
+- [ ] 36. Model check script: a Node script that confirms `assets/model.js` still reproduces `assets/data.js`

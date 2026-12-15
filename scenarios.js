@@ -145,6 +145,27 @@
     else done('Use address bar');
   });
 
+  /* ================= CSV EXPORT ================= */
+  // Both paths side by side, one row per year, with pH and Ω whichever measure is on the chart.
+  const CSV_COLS = ['co2_ppm', 'pH', 'pH_lo', 'pH_hi', 'omega_arag', 'omega_arag_lo', 'omega_arag_hi'];
+  function comparisonCsv() {
+    const a = series('a'), b = series('b'), fmt = (v) => +v.toFixed(4);
+    const head = [
+      '# Sour Seas: two emissions paths compared, global-mean surface ocean',
+      `# a: ${PRESETS[state.a].label}`,
+      `# b: ${PRESETS[state.b].label}`,
+      '# _lo/_hi = 5th-95th percentile parameter uncertainty band',
+      ['year', 'phase', ...CSV_COLS.map((k) => 'a_' + k), ...CSV_COLS.map((k) => 'b_' + k)].join(','),
+    ];
+    return head.concat(a.map((r, i) => [r.year, r.phase, ...CSV_COLS.map((k) => fmt(r[k])), ...CSV_COLS.map((k) => fmt(b[i][k]))].join(','))).join('\n') + '\n';
+  }
+  $('cmpCsv').addEventListener('click', () => {
+    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([comparisonCsv()], { type: 'text/csv' }));
+    a.href = url; a.download = `ocean-paths-${state.a}-vs-${state.b}.csv`.replace(/_/g, '-');
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
   /* ================= SCENARIO ROWS ================= */
   $('bars').innerHTML = Object.keys(PRESETS).map((s) => {
     const h = D.headline[s], w = ((h.pH_1850 - h.pH_2100) / 0.55 * 100).toFixed(1);
@@ -164,5 +185,5 @@
   window.matchMedia('print').addEventListener('change', () => { readColors(); draw(); });
   loadUrl(); sync();
   new ResizeObserver(size).observe(canvas);
-  window.__scenarios = { state, setYear, sync, shareUrl };
+  window.__scenarios = { state, setYear, sync, shareUrl, comparisonCsv };
 })();
