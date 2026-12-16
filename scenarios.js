@@ -166,6 +166,29 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
+  /* ================= CROSSING YEARS ================= */
+  // First year each path drops below a chosen level, for the central line and both edges of its band.
+  const LEVELS = [['pH', 8.1], ['pH', 8], ['pH', 7.9], ['pH', 7.8], ['omega', 3], ['omega', 2.5], ['omega', 2], ['omega', 1.5], ['omega', 1]];
+  const levelName = ([m, v]) => (m === 'pH' ? `pH ${v.toFixed(1)}` : `Ω ${v.toFixed(1)}`);
+  function crossing(s, m, level) {
+    const key = METRICS[m].key, rows = D.projections[s];
+    const first = (k) => { const r = rows.find((r) => r[k] < level); return r ? r.year : null; };
+    return { year: first(key), from: first(key + '_lo'), to: first(key + '_hi') };
+  }
+  function crossTable() {
+    const chosen = LEVELS[$('crossPick').value], [m, level] = chosen;
+    $('crossCaption').textContent = `First year the global-mean surface ocean falls below ${levelName(chosen)} on each path`;
+    $('crossBody').innerHTML = Object.keys(PRESETS).map((s) => {
+      const c = crossing(s, m, level);
+      const range = !c.from ? '–' : c.from === c.to ? c.from : `${c.from} to ${c.to || 'not by 2100'}`;
+      return `<tr><td>${PRESETS[s].label}</td><td>${c.year || 'Not by 2100'}</td><td>${range}</td></tr>`;
+    }).join('');
+  }
+  $('crossPick').innerHTML = LEVELS.map((l, i) => `<option value="${i}">${levelName(l)}</option>`).join('');
+  $('crossPick').value = 1;
+  $('crossPick').addEventListener('change', crossTable);
+  crossTable();
+
   /* ================= SCENARIO ROWS ================= */
   $('bars').innerHTML = Object.keys(PRESETS).map((s) => {
     const h = D.headline[s], w = ((h.pH_1850 - h.pH_2100) / 0.55 * 100).toFixed(1);
@@ -185,5 +208,5 @@
   window.matchMedia('print').addEventListener('change', () => { readColors(); draw(); });
   loadUrl(); sync();
   new ResizeObserver(size).observe(canvas);
-  window.__scenarios = { state, setYear, sync, shareUrl, comparisonCsv };
+  window.__scenarios = { state, setYear, sync, shareUrl, comparisonCsv, crossing };
 })();

@@ -109,6 +109,23 @@
     </div>
 
     <div class="card">
+      <div class="card-head"><h2>When does each path cross a level?</h2></div>
+      <label class="gloss-find" for="crossPick">Falls below
+        <span class="select-wrap"><select id="crossPick"></select></span>
+      </label>
+      <div class="data-table">
+        <div class="table-wrap">
+          <table>
+            <caption id="crossCaption" aria-live="polite"></caption>
+            <thead><tr><th scope="col">Path</th><th scope="col">First year below</th><th scope="col">Range</th></tr></thead>
+            <tbody id="crossBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="note">The range is the first year below for the low and high edges of the model's 90% parameter band. "Not by 2100" means it stays above the level until the model ends.</p>
+    </div>
+
+    <div class="card">
       <div class="card-head"><h2>All four paths in 2100</h2></div>
       <p class="card-sub">Surface pH in 2100 by emissions path. The paths are rounded, SSP-like illustrations.</p>
       <div class="rows" id="bars"></div>
