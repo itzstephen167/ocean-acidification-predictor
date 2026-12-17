@@ -10,7 +10,10 @@
   const METRICS = {
     pH: { title: 'Surface pH', key: 'pH', dec: 2, step: 0.1, pad: 0.05, gapDec: 2, gapUnit: 'pH units' },
     omega: { title: 'Aragonite saturation (Ω)', key: 'omega_arag', dec: 2, step: 0.5, pad: 0.06, gapDec: 2, gapUnit: 'Ω units', ref: 1 },
+    // CO₂ is each path's input, so it has no uncertainty band and its grid labels are whole ppm.
+    co2: { title: 'Atmospheric CO₂ (ppm)', key: 'co2_ppm', dec: 0, step: 200, pad: 0.04, gapDec: 0, gapUnit: 'ppm', noBand: true, labelDec: 0 },
   };
+  const lo = (m, r) => (m.noBand ? r[m.key] : r[m.key + '_lo']), hi = (m, r) => (m.noBand ? r[m.key] : r[m.key + '_hi']);
   const INK = { a: '#6a4cf5', b: '#f2734f' }, BAND = { a: 'rgba(106,76,245,.16)', b: 'rgba(242,115,79,.16)' };
   const state = { a: 'low', b: 'very_high', metric: 'pH', year: 2100 };
   const series = (w) => D.projections[state[w]];
@@ -29,16 +32,16 @@
   function draw() {
     if (!cw) return;
     const m = METRICS[state.metric], key = m.key;
-    let lo = Infinity, hi = -Infinity;
-    for (const w of ['a', 'b']) for (const r of series(w)) { lo = Math.min(lo, r[key + '_lo'], r[key]); hi = Math.max(hi, r[key + '_hi'], r[key]); }
-    const pad = (hi - lo) * m.pad, min = Math.min(Math.floor((lo - pad) / m.step) * m.step, m.ref != null ? m.ref - m.step : Infinity), max = Math.ceil((hi + pad) / m.step) * m.step;
+    let vmin = Infinity, vmax = -Infinity;
+    for (const w of ['a', 'b']) for (const r of series(w)) { vmin = Math.min(vmin, lo(m, r), r[key]); vmax = Math.max(vmax, hi(m, r), r[key]); }
+    const pad = (vmax - vmin) * m.pad, min = Math.min(Math.floor((vmin - pad) / m.step) * m.step, m.ref != null ? m.ref - m.step : Infinity), max = Math.ceil((vmax + pad) / m.step) * m.step;
     const pw = cw - PAD.l - PAD.r, ph = ch - PAD.t - PAD.b;
     const X = (y) => PAD.l + (y - YEAR0) / (YEAR1 - YEAR0) * pw, Y = (v) => PAD.t + (1 - (v - min) / (max - min)) * ph;
     ctx.clearRect(0, 0, cw, ch);
     ctx.font = '11px Inter, system-ui, sans-serif'; ctx.textBaseline = 'middle';
     // grid
     ctx.strokeStyle = C.grid; ctx.fillStyle = C.text; ctx.lineWidth = 1; ctx.textAlign = 'right';
-    for (let v = Math.ceil(min / m.step) * m.step; v <= max + 1e-9; v += m.step) { const y = Y(v); ctx.beginPath(); ctx.moveTo(PAD.l, y); ctx.lineTo(cw - PAD.r, y); ctx.stroke(); ctx.fillText(v.toFixed(1), PAD.l - 8, y); }
+    for (let v = Math.ceil(min / m.step) * m.step; v <= max + 1e-9; v += m.step) { const y = Y(v); ctx.beginPath(); ctx.moveTo(PAD.l, y); ctx.lineTo(cw - PAD.r, y); ctx.stroke(); ctx.fillText(v.toFixed(m.labelDec ?? 1), PAD.l - 8, y); }
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     for (let y = 1850; y <= 2100; y += 50) ctx.fillText(y, X(y), ch - PAD.b + 8);
     // reference line
@@ -47,7 +50,7 @@
     const fx = X(2025); ctx.strokeStyle = C.split; ctx.beginPath(); ctx.moveTo(fx, PAD.t); ctx.lineTo(fx, ch - PAD.b); ctx.stroke();
     ctx.fillStyle = C['split-text']; ctx.textAlign = 'right'; ctx.fillText('observed', fx - 6, PAD.t + 2); ctx.textAlign = 'left'; ctx.fillText('projected', fx + 6, PAD.t + 2);
     // bands, then lines: the second path is dashed so the two differ without relying on colour
-    for (const w of ['a', 'b']) {
+    for (const w of m.noBand ? [] : ['a', 'b']) {
       const rows = series(w);
       ctx.beginPath(); rows.forEach((r, i) => { const x = X(r.year), y = Y(r[key + '_hi']); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
       for (let i = rows.length - 1; i >= 0; i--) ctx.lineTo(X(rows[i].year), Y(rows[i][key + '_lo']));
@@ -71,7 +74,9 @@
     $('cmpYear').textContent = state.year;
     $('cmpPhase').textContent = state.year <= 2025 ? 'observed record' : 'projection';
     $('cmpA').textContent = ra[m.key].toFixed(m.dec); $('cmpB').textContent = rb[m.key].toFixed(m.dec);
-    $('cmpCo2A').textContent = Math.round(ra.co2_ppm) + ' ppm CO₂'; $('cmpCo2B').textContent = Math.round(rb.co2_ppm) + ' ppm CO₂';
+    // Under each value: the path's CO₂, or its pH when CO₂ is already the value shown.
+    const sub = (r) => (m.key === 'co2_ppm' ? 'pH ' + r.pH.toFixed(2) : Math.round(r.co2_ppm) + ' ppm CO₂');
+    $('cmpCo2A').textContent = sub(ra); $('cmpCo2B').textContent = sub(rb);
     $('cmpGap').textContent = gapText(m, ra[m.key], rb[m.key]); $('cmpGapUnit').textContent = m.gapUnit;
     $('cmpRange').value = state.year;
     if ($('cmpTableBox').open) dataTable();
@@ -86,7 +91,7 @@
     $('cmpHeadA').textContent = nameA; $('cmpHeadB').textContent = nameB;
     const a = series('a'), b = series('b');
     $('cmpBody').innerHTML = a.map((r, i) => [r, b[i]]).filter(([r]) => r.year % 10 === 0 || r.year === state.year).map(([r, s]) =>
-      `<tr${r.year === state.year ? ' class="now" aria-current="true"' : ''}><td>${r.year}</td><td>${r[m.key].toFixed(3)}</td><td>${s[m.key].toFixed(3)}</td><td>${Math.abs(r[m.key] - s[m.key]).toFixed(3)}</td></tr>`).join('');
+      `<tr${r.year === state.year ? ' class="now" aria-current="true"' : ''}><td>${r.year}</td><td>${r[m.key].toFixed(m.noBand ? 0 : 3)}</td><td>${s[m.key].toFixed(m.noBand ? 0 : 3)}</td><td>${Math.abs(r[m.key] - s[m.key]).toFixed(m.noBand ? 0 : 3)}</td></tr>`).join('');
   }
   $('cmpTableBox').addEventListener('toggle', () => { if ($('cmpTableBox').open) dataTable(); });
 
@@ -118,7 +123,7 @@
   $('cmpRange').addEventListener('input', (e) => setYear(+e.target.value));
 
   /* ================= SHAREABLE LINKS ================= */
-  // ?a=path&b=path&m=omega&y=year. Defaults are left out.
+  // ?a=path&b=path&m=omega|co2&y=year. Defaults are left out.
   function loadUrl() {
     const q = new URLSearchParams(location.search), a = q.get('a'), b = q.get('b'), y = parseInt(q.get('y'), 10);
     if (PRESETS[a]) state.a = a;
