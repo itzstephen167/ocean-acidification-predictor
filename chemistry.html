@@ -91,6 +91,30 @@
       <p class="note">Bars use a compressed scale so small and large changes both stay visible. In the sea these steps happen together; they are shown one at a time for clarity, and every number comes from the model's solution at the new CO₂ level (18 °C, default alkalinity). Pre-industrial here is the model's 278 ppm baseline, slightly below the 285 ppm record for 1850.</p>
     </div>
 
+    <div class="card">
+      <div class="card-head">
+        <h2>Seawater calculator</h2>
+        <span class="badge purple">Calculator</span>
+      </div>
+      <p class="card-sub">Set the water yourself and the model solves its carbonate chemistry directly, with no year or scenario involved.</p>
+      <div class="dials" id="calcDials">
+        <div class="dial"><label for="cCo2">CO₂ in the water (<a class="term" href="glossary.html#pco2">pCO₂</a>) <output id="ocCo2"></output></label><input type="range" id="cCo2" min="150" max="2000" step="5" value="420"></div>
+        <div class="dial"><label for="cTa"><a class="term" href="glossary.html#alkalinity">Total alkalinity</a> <output id="ocTa"></output></label><input type="range" id="cTa" min="1800" max="2800" step="10" value="2300"></div>
+        <div class="dial"><label for="cTemp">Temperature <output id="ocTemp"></output></label><input type="range" id="cTemp" min="0" max="32" step="0.5" value="18"></div>
+        <div class="dial"><label for="cSal">Salinity <output id="ocSal"></output></label><input type="range" id="cSal" min="25" max="40" step="0.5" value="35"></div>
+      </div>
+      <div class="pump-row">
+        <button class="btn soft" id="calcReset">Back to defaults</button>
+      </div>
+      <div class="stats" aria-live="polite">
+        <div class="stat"><span class="k">pH</span><span class="v" id="cPh">–</span><span class="u">total scale</span></div>
+        <div class="stat"><span class="k"><a class="term" href="glossary.html#omega">Aragonite Ω</a></span><span class="v" id="cOmega">–</span><span class="u" id="cOmegaNote"></span></div>
+        <div class="stat"><span class="k">Carbonate</span><span class="v" id="cCo3">–</span><span class="u">µmol/kg</span></div>
+        <div class="stat"><span class="k"><a class="term" href="glossary.html#dic">DIC</a></span><span class="v" id="cDic">–</span><span class="u">µmol/kg</span></div>
+      </div>
+      <p class="note">pCO₂ is the CO₂ pressure of the water itself, in µatm, so no air-sea share is applied here. Defaults are the model's standard water: 2300 µmol/kg alkalinity, 18 °C and salinity 35.</p>
+    </div>
+
     <div class="card-head steps-head"><h2>How the model solves it</h2></div>
     <div class="grid3">
       <div class="card step-card"><span class="num">1</span><h3>Air meets water</h3><p>Surface water takes up a set share of the rise in atmospheric CO₂. That share, 89%, is calibrated to the observed 1985–2022 pH trend.</p></div>

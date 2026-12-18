@@ -91,5 +91,24 @@
   range.addEventListener('input', () => goTo(+range.value, false));
 
   reset();
-  window.__chemistry = { goTo, reset, ppm: () => ppm };
+
+  /* ================= SEAWATER CALCULATOR ================= */
+  // Straight to solveCarbonate: the visitor sets the water's own pCO₂, so no air-sea share or warming is applied.
+  const CALC = [['cCo2', 'ocCo2', (v) => v + ' µatm', 420], ['cTa', 'ocTa', (v) => v + ' µmol/kg', P.ta],
+    ['cTemp', 'ocTemp', (v) => (+v).toFixed(1) + ' °C', P.temp], ['cSal', 'ocSal', (v) => (+v).toFixed(1), P.sal]];
+  function calc() {
+    CALC.forEach(([id, out, fmt]) => { $(out).textContent = fmt($(id).value); });
+    const s = M.solveCarbonate(+$('cTa').value, +$('cCo2').value, +$('cTemp').value, +$('cSal').value);
+    $('cPh').textContent = s.pH.toFixed(3);
+    $('cOmega').textContent = s.omega.toFixed(2);
+    $('cOmegaNote').textContent = s.omega < 1 ? 'below 1: shells dissolve' : s.omega < 1.5 ? 'low: shells are costly' : 'shells can form';
+    $('cCo3').textContent = s.co3.toFixed(0);
+    $('cDic').textContent = s.dic.toFixed(0);
+    return s;
+  }
+  CALC.forEach(([id]) => $(id).addEventListener('input', calc));
+  $('calcReset').addEventListener('click', () => { CALC.forEach(([id, , , v]) => { $(id).value = v; }); calc(); });
+  calc();
+
+  window.__chemistry = { goTo, reset, ppm: () => ppm, calc };
 })();
