@@ -11,6 +11,17 @@
   const state = { scenario: PRESETS[q.get('s')] ? q.get('s') : 'intermediate', year: YEARS[0] };
   const rowAt = (y) => D.projections[state.scenario][y - YEAR0];
 
+  // pH change over the ten years up to a milestone (1850 has no earlier data, so it uses 1850–1860).
+  function decadeRate(y) {
+    const from = Math.max(YEAR0, y - 10), to = from + 10;
+    return { from, to, d: rowAt(to).pH - rowAt(from).pH };
+  }
+  function rateText(y) {
+    const { from, to, d } = decadeRate(y);
+    const how = Math.abs(d) < 0.0005 ? 'pH is holding almost steady' : `pH is ${d < 0 ? 'falling' : 'rising'} by ${Math.abs(d).toFixed(3)}`;
+    return `${how} per decade (${from}–${to}).`;
+  }
+
   /* ================= MILESTONE CARDS ================= */
   // Every sentence is built from the model's numbers, so nothing here is hand-written data.
   function blurb(y) {
@@ -26,6 +37,7 @@
       return `<li class="card tl-item" data-y="${y}"><div class="card-head"><h2>${y}</h2>` +
         `<span class="badge${proj ? ' purple' : ' teal'}">${proj ? 'Projected' : 'Observed CO₂'}</span></div>` +
         `<p class="card-sub">${blurb(y)}</p>` +
+        `<p class="card-sub tl-rate">The pace here: ${rateText(y)}</p>` +
         `<a class="btn soft small" href="explore.html?s=${state.scenario}&y=${y}">Open ${y} in the explorer</a></li>`;
     }).join('');
     items = [...$('tlList').children];
@@ -46,6 +58,7 @@
     $('tlPhDelta').textContent = `${signed(r.pH - first.pH, 2)} since 1850`;
     $('tlOmega').textContent = r.omega_arag.toFixed(2);
     $('tlAcid').textContent = '+' + r.acidity_change_pct.toFixed(0) + '%';
+    $('tlRate').textContent = `Pace in ${y}: ${rateText(y)}`;
     items.forEach((li) => li.classList.toggle('now', +li.dataset.y === y));
   }
 
@@ -66,5 +79,5 @@
   document.querySelectorAll('#tlSeg button').forEach((b) => b.addEventListener('click', () => pick(b.dataset.s)));
 
   pick(state.scenario);
-  window.__timeline = { show, pick, state: () => ({ ...state }) };
+  window.__timeline = { show, pick, decadeRate, state: () => ({ ...state }) };
 })();
