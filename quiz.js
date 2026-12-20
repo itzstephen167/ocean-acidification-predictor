@@ -12,6 +12,10 @@
     omega: { name: 'aragonite saturation (Ω)', min: 1, max: 4, step: 0.05, start: 2.5, dec: 2, bands: [0.15, 0.35, 0.7], pick: (r) => r.omega },
   };
   const state = { round: 0, score: 0, q: null, locked: false };
+  // Personal best: the highest points-per-round average over a run of at least BEST_MIN rounds, kept on this device.
+  const BEST_KEY = 'sour-seas-quiz-best', BEST_MIN = 5;
+  const loadBest = () => { try { const b = JSON.parse(localStorage.getItem(BEST_KEY)); return b && typeof b.avg === 'number' ? b : null; } catch (e) { return null; } };
+  let best = loadBest();
   const rowAt = (s, y) => D.projections[s][y - YEAR0];
   const rand = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -85,14 +89,35 @@
       $('qzScore').textContent = state.score;
       $('qzOf').textContent = `from ${state.round} round${state.round === 1 ? '' : 's'}`;
       $('qzNext').disabled = false; $('qzNext').focus();
+      saveBest();
     }
     return { answer, guess, off, pts };
+  }
+
+  /* ================= PERSONAL BEST ================= */
+  // Once a run reaches BEST_MIN rounds, its average is compared with the stored best after every round.
+  function saveBest() {
+    if (state.round < BEST_MIN) return showBest();
+    const avg = state.score / state.round;
+    if (!best || avg > best.avg) {
+      best = { avg, score: state.score, rounds: state.round, date: new Date().toISOString().slice(0, 10), now: true };
+      try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) {}
+    }
+    showBest();
+  }
+  function showBest() {
+    const left = BEST_MIN - state.round;
+    const run = left > 0 ? ` Play ${left} more round${left === 1 ? '' : 's'} for this run to count.` : '';
+    $('qzBest').textContent = best
+      ? `Best on this device: ${best.avg.toFixed(2)} points per round (${best.score} from ${best.rounds} rounds${best.now ? ', this run' : ', ' + best.date}).` + run
+      : `No best score yet: play at least ${BEST_MIN} rounds and your average is saved on this device.` + run;
   }
 
   $('qzGuess').addEventListener('input', showGuess);
   $('qzCheck').addEventListener('click', check);
   $('qzNext').addEventListener('click', ask);
 
-  ask();
-  window.__quiz = { ask, check, state: () => ({ ...state }) };
+  if (best) best.now = false;
+  ask(); showBest();
+  window.__quiz = { ask, check, state: () => ({ ...state }), best: () => best && { ...best } };
 })();
