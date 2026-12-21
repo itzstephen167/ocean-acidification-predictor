@@ -49,7 +49,7 @@ None of these need outside data. The model's results must not change.
 - [x] 30. Chemistry page: seawater calculator (enter CO₂, alkalinity, temperature and salinity, get pH and Ω from the model)
 - [x] 31. Timeline page: show how fast pH is falling per decade at each milestone
 - [x] 32. Quiz: remember the best score on this device
-- [ ] 33. Explorer: sensitivity chart showing how much each dial moves pH in the chosen year
+- [x] 33. Explorer: sensitivity chart showing how much each dial moves pH in the chosen year
 - [ ] 34. Explorer: "Copy summary" button that copies the current readouts as plain text
 - [ ] 35. Methods page: shareable links for the sensor calculator settings
 - [ ] 36. Model check script: a Node script that confirms `assets/model.js` still reproduces `assets/data.js`

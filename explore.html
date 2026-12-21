@@ -155,6 +155,12 @@
         <div class="dial"><label for="sTemp">Sea temperature <output id="oTemp"></output></label><input type="range" id="sTemp" min="0" max="32" step="0.5"></div>
         <div class="dial"><label for="sWarm">Warming after 2025 <output id="oWarm"></output></label><input type="range" id="sWarm" min="0" max="0.5" step="0.05"></div>
       </div>
+      <div class="sens" id="sensBox">
+        <div class="chart-title"><h3 id="sensTitle">What moves pH in 2025?</h3><span class="legend"><i class="sw sens-down"></i>more acidic <i class="sw sens-up"></i>less acidic</span></div>
+        <p class="card-sub flush">How far surface pH in the chosen year moves when each dial is turned up by the step shown, with everything else as set above.</p>
+        <ul class="sens-list" id="sensRows"></ul>
+        <p class="note" id="sensNote"></p>
+      </div>
     </div>
   </section>
 

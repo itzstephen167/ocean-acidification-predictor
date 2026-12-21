@@ -254,6 +254,19 @@ input[type=range]:focus-visible { outline: 3px solid rgba(106,76,245,.35); outli
 .dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px 32px; margin-top: 8px; }
 .dial label { display: flex; justify-content: space-between; font-size: .9rem; font-weight: 500; margin-bottom: 8px; }
 .dial output { color: var(--purple-text); font-variant-numeric: tabular-nums; }
+/* Sensitivity bars: a centre line at zero, purple to the left for a pH drop, teal to the right for a rise */
+.sens { margin-top: 28px; }
+.sens .card-sub { margin: 0 0 12px; }
+.sens-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sens-list li { display: grid; grid-template-columns: minmax(150px, 210px) 1fr 4.5em; align-items: center; gap: 12px; font-size: .86rem; }
+.sens-bar { position: relative; height: 12px; border-radius: 6px; background: var(--surface); }
+.sens-bar::before { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; border-left: 1px solid var(--muted); }
+.sens-bar i { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: var(--purple); transition: left .2s, width .2s; }
+.sens-bar i.up { background: var(--teal-ink); }
+.sens-v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
+.sw.sens-down { background: var(--purple); }
+.sw.sens-up { background: var(--teal-ink); margin-left: 8px; }
+@media (max-width: 520px) { .sens-list li { grid-template-columns: 1fr 4.5em; } .sens-bar { grid-column: 1 / -1; grid-row: 2; } }
 
 /* ---------- chemistry ---------- */
 .pump-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0 20px; }

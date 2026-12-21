@@ -287,8 +287,51 @@
     $('whatChanged').textContent = whatChanged(r, rows[TODAY - YEAR0]);
     $('yearRange').value = r.year;
     if ($('dataTableBox').open) dataTable();
+    sensitivity();
     chPh.draw && chPh.draw(); chOm.draw && chOm.draw();
     saveUrlSoon();
+  }
+
+  /* ================= SENSITIVITY ================= */
+  // Re-run the central model (no uncertainty ensemble) once per dial with that dial turned up one step,
+  // and compare pH in the chosen year with the same run at the current settings. Runs are cached per
+  // set of dials, so moving the year only reads them.
+  const SENS = [
+    { key: 'co2_50', label: 'CO₂ in 2050', step: 50, unit: ' ppm' },
+    { key: 'co2_100', label: 'CO₂ in 2100', step: 100, unit: ' ppm' },
+    { key: 'ta', label: 'Total alkalinity', step: 100, unit: ' µmol/kg' },
+    { key: 'temp', label: 'Sea temperature', step: 2, unit: ' °C' },
+    { key: 'warm', label: 'Warming after 2025', step: 0.1, unit: ' °C/decade' },
+  ];
+  let sensKey = '', sensRuns = null;
+  function sensitivityRuns() {
+    const key = [state.scenario, state.co2_50, state.co2_100, state.ta, state.temp, state.warm].join('|');
+    if (key === sensKey) return sensRuns;
+    const base = state.scenario === 'custom' ? { 2050: state.co2_50, 2100: state.co2_100 } : PRESETS[state.scenario].anchors;
+    const run = (over) => {
+      const s = Object.assign({}, state, over), anchors = Object.assign({}, base);
+      if ('co2_50' in over) anchors[2050] = s.co2_50;
+      if ('co2_100' in over) anchors[2100] = s.co2_100;
+      return M.project(hist, anchors, { ta: s.ta, temp: s.temp, warming: s.warm }, { nMc: 0 });
+    };
+    sensRuns = { base: run({}), dials: SENS.map((d) => run({ [d.key]: +(state[d.key] + d.step).toFixed(2) })) };
+    sensKey = key;
+    return sensRuns;
+  }
+  function sensitivity() {
+    const runs = sensitivityRuns(), i = clamp(state.year - YEAR0, 0, runs.base.length - 1), ph0 = runs.base[i].pH;
+    const deltas = runs.dials.map((r) => r[i].pH - ph0);
+    const scale = Math.max(0.02, ...deltas.map(Math.abs));   // the longest bar fills half the track; tiny effects stay tiny
+    $('sensTitle').textContent = `What moves pH in ${state.year}?`;
+    $('sensRows').innerHTML = SENS.map((d, k) => {
+      const v = deltas[k], w = Math.abs(v) / scale * 50, txt = Math.abs(v) < 0.0005 ? '0.000' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(3);
+      return `<li><span>${d.label} +${d.step}${d.unit}</span><span class="sens-bar" aria-hidden="true"><i class="${v > 0 ? 'up' : ''}" style="left:${v > 0 ? 50 : 50 - w}%;width:${w}%"></i></span><span class="sens-v">${txt}</span></li>`;
+    }).join('');
+    $('sensNote').textContent = state.year <= TODAY
+      ? `${state.year} is in the observed record, so the CO₂ dials and future warming don't change it. Move past ${TODAY} to see them.`
+      : 'Changes are in pH units. A drop of 0.1 means about 26% more hydrogen ions.' +
+        // The path is a smooth curve through fixed anchor years, so a higher 2050 point flattens the climb after it.
+        (state.year > 2050 && deltas[0] > 0.0005 ? ' A higher 2050 value with the later points unchanged makes CO₂ rise more slowly afterwards, so it can lift pH later on.' : '');
   }
   /* "What changed?": one plain sentence comparing the chosen year with today on the same path and ocean settings */
   function whatChanged(r, now) {
@@ -454,5 +497,5 @@
   loadUrl(linked ? location.search : saved || '');
   if (saved) $('restoredNote').hidden = false;
   syncDials(); recompute(true);
-  window.__ocean = { state, pick, setYear, getRows: () => rows, shareUrl, projectionCsv };
+  window.__ocean = { state, pick, setYear, getRows: () => rows, shareUrl, projectionCsv, sensitivityRuns };
 })();
