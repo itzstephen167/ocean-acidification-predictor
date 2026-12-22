@@ -471,6 +471,28 @@
     else done('Use address bar');
   });
 
+  /* ================= COPY SUMMARY ================= */
+  // The readouts for the chosen year as plain text, with the settings and the link that reproduce them.
+  function summaryText() {
+    const r = rows[clamp(state.year - YEAR0, 0, rows.length - 1)], signed = (v, dec) => (+v.toFixed(dec) === 0 ? '' : v < 0 ? '−' : '+') + Math.abs(v).toFixed(dec);
+    const scn = state.scenario === 'custom' ? `Custom path (${state.co2_50} ppm in 2050, ${state.co2_100} ppm in 2100)` : PRESETS[state.scenario].label;
+    return [
+      `Sour Seas ocean pH model: ${r.year}`,
+      `Emissions path: ${scn}`,
+      `Ocean: alkalinity ${state.ta} µmol/kg, ${state.temp} °C` + (state.warm ? `, warming ${state.warm} °C per decade after ${TODAY}` : ''),
+      `Atmospheric CO₂: ${Math.round(r.co2_ppm)} ppm`,
+      `Surface pH: ${r.pH.toFixed(2)} (5–95% range ${r.pH_lo.toFixed(2)}–${r.pH_hi.toFixed(2)}), ${signed(r.pH - rows[0].pH, 3)} since ${YEAR0}`,
+      `Hydrogen ions: ${hOf(r.pH).toFixed(1)} nmol/kg, ${signed(r.acidity_change_pct, 0)}% vs pre-industrial`,
+      `Aragonite Ω: ${r.omega_arag.toFixed(2)} (shells dissolve below 1)`,
+      location.origin + shareUrl(),
+    ].join('\n');
+  }
+  $('summaryBtn').addEventListener('click', () => {
+    const b = $('summaryBtn'), done = (msg) => { b.textContent = msg; setTimeout(() => { b.textContent = 'Copy summary'; }, 1600); };
+    if (navigator.clipboard) navigator.clipboard.writeText(summaryText()).then(() => done('Copied'), () => done('Copying is blocked'));
+    else done('Copying is blocked');
+  });
+
   /* ================= CSV EXPORT ================= */
   // Exactly the rows the charts are drawing, with the settings that produced them in a comment header.
   const CSV_COLS = ['year', 'phase', 'co2_ppm', 'pH', 'pH_lo', 'pH_hi', 'acidity_change_pct', 'omega_arag', 'omega_arag_lo', 'omega_arag_hi', 'dic_umol_kg', 'co3_umol_kg'];
@@ -497,5 +519,5 @@
   loadUrl(linked ? location.search : saved || '');
   if (saved) $('restoredNote').hidden = false;
   syncDials(); recompute(true);
-  window.__ocean = { state, pick, setYear, getRows: () => rows, shareUrl, projectionCsv, sensitivityRuns };
+  window.__ocean = { state, pick, setYear, getRows: () => rows, shareUrl, projectionCsv, sensitivityRuns, summaryText };
 })();

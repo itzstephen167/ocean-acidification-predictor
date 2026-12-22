@@ -214,6 +214,7 @@ select { width: 100%; appearance: none; font: 400 .95rem var(--sans); color: var
 .stat .v { font: 600 1.45rem var(--display); font-variant-numeric: tabular-nums; }
 .stat .u { font-size: .72rem; color: var(--muted); }
 .changed { margin: -10px 0 22px; font-size: .9rem; min-height: 3.2em; }
+.changed + .btn { margin: -10px 0 22px; }
 
 .chart-block + .chart-block { margin-top: 18px; }
 .chart-title { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
