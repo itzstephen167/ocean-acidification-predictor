@@ -51,5 +51,5 @@ None of these need outside data. The model's results must not change.
 - [x] 32. Quiz: remember the best score on this device
 - [x] 33. Explorer: sensitivity chart showing how much each dial moves pH in the chosen year
 - [x] 34. Explorer: "Copy summary" button that copies the current readouts as plain text
-- [ ] 35. Methods page: shareable links for the sensor calculator settings
+- [x] 35. Methods page: shareable links for the sensor calculator settings
 - [ ] 36. Model check script: a Node script that confirms `assets/model.js` still reproduces `assets/data.js`
