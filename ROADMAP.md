@@ -52,4 +52,17 @@ None of these need outside data. The model's results must not change.
 - [x] 33. Explorer: sensitivity chart showing how much each dial moves pH in the chosen year
 - [x] 34. Explorer: "Copy summary" button that copies the current readouts as plain text
 - [x] 35. Methods page: shareable links for the sensor calculator settings
-- [ ] 36. Model check script: a Node script that confirms `assets/model.js` still reproduces `assets/data.js`
+- [x] 36. Model check script: a Node script that confirms `assets/model.js` still reproduces `assets/data.js`
+
+## Sharing, comparing and checking
+
+None of these need outside data. The model's results must not change.
+
+- [ ] 37. Chemistry page: shareable links for the seawater calculator settings
+- [ ] 38. Chemistry page: "how much CO₂ gives this pH?" reverse lookup that solves the model backwards for a chosen pH
+- [ ] 39. Timeline page: shareable links that open at a milestone year, not just a scenario
+- [ ] 40. Explorer: pin the current settings and compare them with new ones side by side
+- [ ] 41. Marine life page: chart of Ω over time for the chosen region, with the three thresholds marked
+- [ ] 42. Quiz: end-of-run review listing each question with your guess and the model's answer
+- [ ] 43. Methods page: chart of how much CO₂ rose each year since 1959, worked out from the NOAA Mauna Loa file
+- [ ] 44. Link check script: a Node script that confirms every page's links, anchors and glossary terms point at something that exists

@@ -23,6 +23,7 @@ Deploy by uploading this folder to any static host (Netlify, GitHub Pages, Verce
 | `common.js`, `styles.css` | Shared rail, scenario names and styling |
 | `assets/model.js` | JavaScript port of `ocean_ph_model.py` (matches Python to ≤0.00005 pH) |
 | `assets/data.js` | `projections.json` wrapped as `window.OCEAN_DATA` (file:// friendly) |
+| `assets/check_model.js` | Checks that `model.js` still reproduces `data.js` |
 | `assets/*.py`, `.ipynb`, `.json` | Downloadable originals |
 
 Preset scenarios at default ocean settings use the precomputed Python bands in `projections.json`.
@@ -33,4 +34,10 @@ To refresh after changing the model or the NOAA file, re-export `projections.jso
 
 ```bash
 python3 assets/export_projections.py
+```
+
+Then check that the browser model still agrees with the Python results (needs Node, no packages):
+
+```bash
+node assets/check_model.js
 ```
