@@ -91,7 +91,7 @@
       <p class="note">Bars use a compressed scale so small and large changes both stay visible. In the sea these steps happen together; they are shown one at a time for clarity, and every number comes from the model's solution at the new CO₂ level (18 °C, default alkalinity). Pre-industrial here is the model's 278 ppm baseline, slightly below the 285 ppm record for 1850.</p>
     </div>
 
-    <div class="card">
+    <div class="card" id="calculator">
       <div class="card-head">
         <h2>Seawater calculator</h2>
         <span class="badge purple">Calculator</span>
@@ -105,6 +105,7 @@
       </div>
       <div class="pump-row">
         <button class="btn soft" id="calcReset">Back to defaults</button>
+        <button class="btn soft" id="calcShare" title="Copy a link to these seawater settings">Copy link</button>
       </div>
       <div class="stats" aria-live="polite">
         <div class="stat"><span class="k">pH</span><span class="v" id="cPh">–</span><span class="u">total scale</span></div>

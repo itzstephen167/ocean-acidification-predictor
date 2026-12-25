@@ -106,9 +106,35 @@
     $('cDic').textContent = s.dic.toFixed(0);
     return s;
   }
-  CALC.forEach(([id]) => $(id).addEventListener('input', calc));
-  $('calcReset').addEventListener('click', () => { CALC.forEach(([id, , , v]) => { $(id).value = v; }); calc(); });
-  calc();
+
+  /* ================= SHAREABLE LINKS ================= */
+  // ?co2= µatm, ?ta= µmol/kg, ?temp= °C and ?sal=, in CALC order. Settings left at their defaults stay out of the link.
+  const KEYS = ['co2', 'ta', 'temp', 'sal'];
+  function loadUrl() {
+    const q = new URLSearchParams(location.search);
+    // Each slider snaps to its own range and step.
+    CALC.forEach(([id], i) => { const v = parseFloat(q.get(KEYS[i])); if (Number.isFinite(v)) $(id).value = v; });
+  }
+  function shareUrl() {
+    const q = new URLSearchParams();
+    CALC.forEach(([id, , , v], i) => { if (+$(id).value !== v) q.set(KEYS[i], $(id).value); });
+    const qs = q.toString();
+    return location.pathname + (qs ? '?' + qs : '');
+  }
+  let urlTimer = 0;
+  function saveUrlSoon() { clearTimeout(urlTimer); urlTimer = setTimeout(() => history.replaceState(null, '', shareUrl() + location.hash), 300); }
+  // The copied link ends in #calculator so it opens at this card rather than the top of the page.
+  $('calcShare').addEventListener('click', () => {
+    const b = $('calcShare'), done = (msg) => { b.textContent = msg; setTimeout(() => { b.textContent = 'Copy link'; }, 1600); };
+    clearTimeout(urlTimer);
+    history.replaceState(null, '', shareUrl() + '#calculator');
+    if (navigator.clipboard) navigator.clipboard.writeText(location.origin + shareUrl() + '#calculator').then(() => done('Copied'), () => done('Use address bar'));
+    else done('Use address bar');
+  });
+
+  CALC.forEach(([id]) => $(id).addEventListener('input', () => { calc(); saveUrlSoon(); }));
+  $('calcReset').addEventListener('click', () => { CALC.forEach(([id, , , v]) => { $(id).value = v; }); calc(); saveUrlSoon(); });
+  loadUrl(); calc();
 
   window.__chemistry = { goTo, reset, ppm: () => ppm, calc };
 })();
