@@ -116,6 +116,24 @@
       <p class="note">pCO₂ is the CO₂ pressure of the water itself, in µatm, so no air-sea share is applied here. Defaults are the model's standard water: 2300 µmol/kg alkalinity, 18 °C and salinity 35.</p>
     </div>
 
+    <div class="card" id="reverse">
+      <div class="card-head">
+        <h2>How much CO₂ gives this pH?</h2>
+        <span class="badge purple">Reverse lookup</span>
+      </div>
+      <p class="card-sub">Pick a pH and the model works backwards to the CO₂ that causes it.</p>
+      <div class="dials">
+        <div class="dial"><label for="rPh">Target pH <output id="orPh"></output></label><input type="range" id="rPh" min="7.5" max="8.4" step="0.01" value="7.8"></div>
+      </div>
+      <div class="stats" aria-live="polite">
+        <div class="stat"><span class="k">CO₂ in the water</span><span class="v" id="rPco2">–</span><span class="u">µatm</span></div>
+        <div class="stat"><span class="k">CO₂ in the air</span><span class="v" id="rAir">–</span><span class="u" id="rAirNote"></span></div>
+        <div class="stat"><span class="k">Against today's air</span><span class="v" id="rToday">–</span><span class="u" id="rTodayNote"></span></div>
+        <div class="stat"><span class="k"><a class="term" href="glossary.html#omega">Aragonite Ω</a></span><span class="v" id="rOmega">–</span><span class="u" id="rOmegaNote"></span></div>
+      </div>
+      <p class="note"><span id="rWater"></span> The air figure assumes the water has taken up the model's 89% share of the rise since pre-industrial times, so it is only given from 278 ppm upwards.</p>
+    </div>
+
     <div class="card-head steps-head"><h2>How the model solves it</h2></div>
     <div class="grid3">
       <div class="card step-card"><span class="num">1</span><h3>Air meets water</h3><p>Surface water takes up a set share of the rise in atmospheric CO₂. That share, 89%, is calibrated to the observed 1985–2022 pH trend.</p></div>

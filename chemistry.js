@@ -96,16 +96,47 @@
   // Straight to solveCarbonate: the visitor sets the water's own pCO₂, so no air-sea share or warming is applied.
   const CALC = [['cCo2', 'ocCo2', (v) => v + ' µatm', 420], ['cTa', 'ocTa', (v) => v + ' µmol/kg', P.ta],
     ['cTemp', 'ocTemp', (v) => (+v).toFixed(1) + ' °C', P.temp], ['cSal', 'ocSal', (v) => (+v).toFixed(1), P.sal]];
+  const omegaNote = (o) => (o < 1 ? 'below 1: shells dissolve' : o < 1.5 ? 'low: shells are costly' : 'shells can form');
   function calc() {
     CALC.forEach(([id, out, fmt]) => { $(out).textContent = fmt($(id).value); });
     const s = M.solveCarbonate(+$('cTa').value, +$('cCo2').value, +$('cTemp').value, +$('cSal').value);
     $('cPh').textContent = s.pH.toFixed(3);
     $('cOmega').textContent = s.omega.toFixed(2);
-    $('cOmegaNote').textContent = s.omega < 1 ? 'below 1: shells dissolve' : s.omega < 1.5 ? 'low: shells are costly' : 'shells can form';
+    $('cOmegaNote').textContent = omegaNote(s.omega);
     $('cCo3').textContent = s.co3.toFixed(0);
     $('cDic').textContent = s.dic.toFixed(0);
+    reverse();
     return s;
   }
+
+  /* ================= REVERSE LOOKUP ================= */
+  // More CO₂ always means a lower pH, so halving the range homes in on the one CO₂ level that gives the target.
+  function co2ForPh(target, phAt, lo, hi) {
+    for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (phAt(mid) > target) lo = mid; else hi = mid; }
+    return (lo + hi) / 2;
+  }
+  const TODAY_PPM = LEVELS[1][1];
+  // Uses the calculator's alkalinity, temperature and salinity, so moving those dials updates this card too.
+  function reverse() {
+    const target = +$('rPh').value, ta = +$('cTa').value, temp = +$('cTemp').value, sal = +$('cSal').value;
+    const water = Object.assign({}, P, { ta, temp, sal });
+    const airPh = (x) => M.oceanState(x, M.LAST_OBS_YEAR, water).pH;
+    const pco2 = co2ForPh(target, (p) => M.solveCarbonate(ta, p, temp, sal).pH, 1, 20000);
+    const s = M.solveCarbonate(ta, pco2, temp, sal);
+    // The air-sea share describes the rise since pre-industrial times, so it says nothing below that level.
+    const air = target <= airPh(BASE_PPM) ? Math.round(co2ForPh(target, airPh, BASE_PPM, 20000)) : null;
+    $('orPh').textContent = target.toFixed(2);
+    $('rPco2').textContent = pco2.toFixed(0);
+    $('rAir').textContent = air === null ? '–' : air;
+    $('rAirNote').textContent = air === null ? 'below pre-industrial' : 'ppm';
+    $('rToday').textContent = air === null ? '–' : signed(air - TODAY_PPM, 0);
+    $('rTodayNote').textContent = `ppm, today is ${TODAY_PPM}`;
+    $('rOmega').textContent = s.omega.toFixed(2);
+    $('rOmegaNote').textContent = omegaNote(s.omega);
+    $('rWater').textContent = `Worked out for the water set in the calculator above: ${ta} µmol/kg alkalinity, ${temp} °C and salinity ${sal}.`;
+    return { target, pco2, air, pH: s.pH };
+  }
+  $('rPh').addEventListener('input', reverse);
 
   /* ================= SHAREABLE LINKS ================= */
   // ?co2= µatm, ?ta= µmol/kg, ?temp= °C and ?sal=, in CALC order. Settings left at their defaults stay out of the link.
@@ -136,5 +167,5 @@
   $('calcReset').addEventListener('click', () => { CALC.forEach(([id, , , v]) => { $(id).value = v; }); calc(); saveUrlSoon(); });
   loadUrl(); calc();
 
-  window.__chemistry = { goTo, reset, ppm: () => ppm, calc };
+  window.__chemistry = { goTo, reset, ppm: () => ppm, calc, reverse };
 })();
