@@ -7,8 +7,10 @@
 
   const YEARS = [1850, 1900, 1950, 1975, 2000, 2025, 2050, 2075, 2100];
   const LAST_OBS = 2025;
-  const q = new URLSearchParams(location.search);
-  const state = { scenario: PRESETS[q.get('s')] ? q.get('s') : 'intermediate', year: YEARS[0] };
+  // ?s=scenario&y=year. A year between milestones opens at the nearest one.
+  const q = new URLSearchParams(location.search), linkYear = parseInt(q.get('y'), 10);
+  const nearest = (y) => YEARS.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a));
+  const state = { scenario: PRESETS[q.get('s')] ? q.get('s') : 'intermediate', year: Number.isFinite(linkYear) ? nearest(linkYear) : YEARS[0] };
   const rowAt = (y) => D.projections[state.scenario][y - YEAR0];
 
   // pH change over the ten years up to a milestone (1850 has no earlier data, so it uses 1850–1860).
@@ -64,20 +66,42 @@
 
   // The milestone crossing the middle of the screen drives the readout; focusing or clicking a card does too.
   let items = [];
-  const spy = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) show(+e.target.dataset.y); }), { rootMargin: '-45% 0px -50% 0px' });
-  $('tlList').addEventListener('focusin', (e) => { const li = e.target.closest('.tl-item'); if (li) show(+li.dataset.y); });
-  $('tlList').addEventListener('click', (e) => { const li = e.target.closest('.tl-item'); if (li) show(+li.dataset.y); });
+  const spy = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { show(+e.target.dataset.y); saveUrlSoon(); } }), { rootMargin: '-45% 0px -50% 0px' });
+  $('tlList').addEventListener('focusin', (e) => { const li = e.target.closest('.tl-item'); if (li) { show(+li.dataset.y); saveUrlSoon(); } });
+  $('tlList').addEventListener('click', (e) => { const li = e.target.closest('.tl-item'); if (li) { show(+li.dataset.y); saveUrlSoon(); } });
+
+  /* ================= SHAREABLE LINKS ================= */
+  // Defaults (intermediate, 1850) are left out.
+  function shareUrl() {
+    const p = new URLSearchParams();
+    if (state.scenario !== 'intermediate') p.set('s', state.scenario);
+    if (state.year !== YEARS[0]) p.set('y', state.year);
+    const qs = p.toString();
+    return location.pathname + (qs ? '?' + qs : '');
+  }
+  // Waits for the scrolling to settle, so passing several milestones changes the address once.
+  let urlTimer = 0;
+  function saveUrlSoon() { clearTimeout(urlTimer); urlTimer = setTimeout(() => history.replaceState(null, '', shareUrl()), 300); }
+  $('tlShare').addEventListener('click', () => {
+    const b = $('tlShare'), done = (msg) => { b.textContent = msg; setTimeout(() => { b.textContent = 'Copy link'; }, 1600); };
+    clearTimeout(urlTimer);
+    history.replaceState(null, '', shareUrl());
+    if (navigator.clipboard) navigator.clipboard.writeText(location.origin + shareUrl()).then(() => done('Copied'), () => done('Use address bar'));
+    else done('Use address bar');
+  });
 
   /* ================= SCENARIO ================= */
   function pick(s) {
     state.scenario = s;
     document.querySelectorAll('#tlSeg button').forEach((b) => { const on = b.dataset.s === s; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
     $('tlScn').textContent = `After 2025: ${D.meta.scenarios[s]}.`;
-    history.replaceState(null, '', s === 'intermediate' ? location.pathname : '?s=' + s);
     renderList();
+    saveUrlSoon();
   }
   document.querySelectorAll('#tlSeg button').forEach((b) => b.addEventListener('click', () => pick(b.dataset.s)));
 
   pick(state.scenario);
-  window.__timeline = { show, pick, decadeRate, state: () => ({ ...state }) };
+  // A linked year opens with its card mid-screen, which is also where the scroll watcher looks.
+  if (state.year !== YEARS[0]) items[YEARS.indexOf(state.year)].scrollIntoView({ block: 'center', behavior: 'instant' });
+  window.__timeline = { show, pick, decadeRate, shareUrl, state: () => ({ ...state }) };
 })();

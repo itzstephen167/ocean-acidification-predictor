@@ -60,7 +60,7 @@ None of these need outside data. The model's results must not change.
 
 - [x] 37. Chemistry page: shareable links for the seawater calculator settings
 - [x] 38. Chemistry page: "how much CO₂ gives this pH?" reverse lookup that solves the model backwards for a chosen pH
-- [ ] 39. Timeline page: shareable links that open at a milestone year, not just a scenario
+- [x] 39. Timeline page: shareable links that open at a milestone year, not just a scenario
 - [ ] 40. Explorer: pin the current settings and compare them with new ones side by side
 - [ ] 41. Marine life page: chart of Ω over time for the chosen region, with the three thresholds marked
 - [ ] 42. Quiz: end-of-run review listing each question with your guess and the model's answer

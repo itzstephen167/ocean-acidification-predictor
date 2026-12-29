@@ -301,7 +301,7 @@ input[type=range]:focus-visible { outline: 3px solid rgba(106,76,245,.35); outli
 .tl-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
 .tl-readout { position: sticky; top: 24px; }
 .tl-year-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.tl-year { font: 600 2.6rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.tl-year { font: 600 2.6rem/1.1 var(--display); font-variant-numeric: tabular-nums; margin-right: auto; }
 .tl-track { height: 8px; border-radius: 4px; background: var(--surface); overflow: hidden; margin: 14px 0 20px; }
 .tl-track i { display: block; height: 100%; border-radius: 4px; background: var(--purple); transition: width .3s; }
 .tl-readout .stats { grid-template-columns: repeat(2, 1fr); margin-bottom: 0; }
