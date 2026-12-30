@@ -256,6 +256,17 @@ input[type=range]:focus-visible { outline: 3px solid rgba(106,76,245,.35); outli
 .dials + .stats { margin-top: 20px; }
 .dial label { display: flex; justify-content: space-between; font-size: .9rem; font-weight: 500; margin-bottom: 8px; }
 .dial output { color: var(--purple-text); font-variant-numeric: tabular-nums; }
+/* Pinned settings: a table against the current ones, and a dashed orange line on both charts */
+.pin-actions { display: flex; gap: 8px; }
+.pin-key:not([hidden]) { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; }
+.pin-table { width: 100%; border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
+.pin-table th, .pin-table td { padding: 8px 14px; text-align: right; }
+.pin-table thead th { font-weight: 600; }
+.pin-table tbody th { text-align: left; font-weight: 500; }
+.pin-table tbody th, .pin-table tbody td { border-top: 1px solid var(--line); }
+.pin-table tbody td:last-child { font-weight: 600; }
+#pinBox .table-wrap { max-height: none; }
+@media (max-width: 520px) { .pin-table { font-size: .78rem; } .pin-table th, .pin-table td { padding: 8px 6px; } .pin-table th:first-child { padding-left: 12px; } .pin-table td:last-child { padding-right: 12px; } }
 /* Sensitivity bars: a centre line at zero, purple to the left for a pH drop, teal to the right for a rise */
 .sens { margin-top: 28px; }
 .sens .card-sub { margin: 0 0 12px; }

@@ -232,6 +232,11 @@
     // projection start
     const fx = X(2025); ctx.strokeStyle = C.split; ctx.beginPath(); ctx.moveTo(fx, PAD.t); ctx.lineTo(fx, h - PAD.b); ctx.stroke();
     ctx.fillStyle = C['split-text']; ctx.textBaseline = 'top'; ctx.textAlign = 'right'; ctx.fillText('observed', fx - 6, PAD.t + 2); ctx.textAlign = 'left'; ctx.fillText('projected', fx + 6, PAD.t + 2);
+    // pinned settings: dashed as well as orange, so the lines differ without relying on colour
+    if (o.pin) {
+      ctx.strokeStyle = '#f2734f'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.beginPath();
+      o.pin.forEach((r, i) => { const x = X(r.year), y = Y(r[o.key]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); ctx.setLineDash([]);
+    }
     // line (gradient by pH/omega)
     ctx.strokeStyle = '#6a4cf5'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.beginPath();
     o.rows.forEach((r, i) => { const x = X(r.year), y = Y(r[o.key]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
@@ -262,14 +267,15 @@
   };
 
   /* ================= UPDATE ================= */
-  let rows = D.projections.intermediate, fineTimer = 0;
+  let rows = D.projections.intermediate, fineTimer = 0, pinned = null;
   function render() {
     const ghosts = Object.keys(PRESETS).filter((s) => s !== state.scenario).map((s) => D.projections[s]);
     const asH = state.unit === 'h', acid = asH ? hRows(rows) : rows, acidGhosts = asH ? ghosts.map(hRows) : ghosts;
     const key = asH ? 'h' : 'pH', step = asH ? 2 : 0.1;
-    const dp = domain(acid, acidGhosts, key, 0.05, step), dom = domain(rows, ghosts, 'omega_arag', 0.06, 0.5);
-    chPh.draw = () => drawChart(chPh, { rows: acid, ghosts: acidGhosts, key, dec: asH ? 0 : 2, step, min: dp.min, max: dp.max });
-    chOm.draw = () => drawChart(chOm, { rows, ghosts, key: 'omega_arag', dec: 1, step: 0.5, min: Math.min(dom.min, 0.5), max: dom.max, ref: 1 });
+    const pin = pinned && pinned.rows, acidPin = pin && asH ? hRows(pin) : pin;
+    const dp = domain(acid, pin ? [...acidGhosts, acidPin] : acidGhosts, key, 0.05, step), dom = domain(rows, pin ? [...ghosts, pin] : ghosts, 'omega_arag', 0.06, 0.5);
+    chPh.draw = () => drawChart(chPh, { rows: acid, ghosts: acidGhosts, pin: acidPin, key, dec: asH ? 0 : 2, step, min: dp.min, max: dp.max });
+    chOm.draw = () => drawChart(chOm, { rows, ghosts, pin, key: 'omega_arag', dec: 1, step: 0.5, min: Math.min(dom.min, 0.5), max: dom.max, ref: 1 });
     chPh.draw(); chOm.draw();
     readout();
   }
@@ -288,6 +294,7 @@
     $('yearRange').value = r.year;
     if ($('dataTableBox').open) dataTable();
     sensitivity();
+    comparePin();
     chPh.draw && chPh.draw(); chOm.draw && chOm.draw();
     saveUrlSoon();
   }
@@ -333,6 +340,36 @@
         // The path is a smooth curve through fixed anchor years, so a higher 2050 point flattens the climb after it.
         (state.year > 2050 && deltas[0] > 0.0005 ? ' A higher 2050 value with the later points unchanged makes CO₂ rise more slowly afterwards, so it can lift pH later on.' : '');
   }
+  /* ================= PINNED SETTINGS ================= */
+  // A copy of the settings and their projection, held while the page is open, to compare with the current ones.
+  const pathText = (s) => s.scenario === 'custom' ? `Custom (${s.co2_50} ppm in 2050, ${s.co2_100} in 2100)` : PRESETS[s.scenario].label;
+  function comparePin() {
+    $('pinBox').hidden = !pinned;
+    document.querySelectorAll('.pin-key').forEach((k) => { k.hidden = !pinned; });
+    $('pinBtn').textContent = pinned ? 'Pin these instead' : 'Pin settings';
+    if (!pinned) return;
+    const s = pinned.settings, i = clamp(state.year - YEAR0, 0, rows.length - 1), a = pinned.rows[i], b = rows[i];
+    // The difference is taken between the rounded values shown, so each row adds up.
+    const num = (label, u, v, dec) => {
+      const d = +(+v.toFixed(dec) - +u.toFixed(dec)).toFixed(dec);
+      return [label, u.toFixed(dec), v.toFixed(dec), d === 0 ? 'same' : (d > 0 ? '+' : '−') + Math.abs(d).toFixed(dec)];
+    };
+    const was = pathText(s), now = pathText(state);
+    $('pinTitle').textContent = `Pinned and current settings in ${b.year}`;
+    $('pinRows').innerHTML = [
+      ['Emissions path', was, now, was === now ? 'same' : 'changed'],
+      num('Total alkalinity (µmol/kg)', s.ta, state.ta, 0),
+      num('Sea temperature (°C)', s.temp, state.temp, 1),
+      num('Warming after 2025 (°C/decade)', s.warm, state.warm, 2),
+      num('Atmospheric CO₂ (ppm)', a.co2_ppm, b.co2_ppm, 0),
+      num('Surface pH', a.pH, b.pH, 3),
+      num('Hydrogen ions (nmol/kg)', hOf(a.pH), hOf(b.pH), 2),
+      num('Aragonite Ω', a.omega_arag, b.omega_arag, 2),
+    ].map((r) => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+  }
+  $('pinBtn').addEventListener('click', () => { pinned = { settings: Object.assign({}, state), rows: getRows(true) }; render(); });
+  $('unpinBtn').addEventListener('click', () => { pinned = null; render(); $('pinBtn').focus(); });
+
   /* "What changed?": one plain sentence comparing the chosen year with today on the same path and ocean settings */
   function whatChanged(r, now) {
     if (r.year === TODAY) return `Today (${TODAY}): CO₂ is ${Math.round(now.co2_ppm)} ppm, surface pH is ${now.pH.toFixed(2)} and aragonite Ω is ${now.omega_arag.toFixed(2)}. Move the year to compare.`;

@@ -112,11 +112,11 @@
           <p class="changed" id="whatChanged"></p>
           <button class="btn soft small" id="summaryBtn" title="Copy these readouts and settings as plain text">Copy summary</button>
           <div class="chart-block">
-            <div class="chart-title"><h3 id="phTitle">Surface pH</h3><div class="seg small" role="radiogroup" aria-label="Show acidity as" id="unitSeg"><button role="radio" data-u="ph" title="Show acidity as pH">pH</button><button role="radio" data-u="h" title="Show acidity as the hydrogen-ion concentration, 10^−pH, in nanomoles per kilogram of seawater">H⁺</button></div><span class="legend"><i class="sw band"></i>90% parameter range <i class="sw ghost"></i>other scenarios</span></div>
+            <div class="chart-title"><h3 id="phTitle">Surface pH</h3><div class="seg small" role="radiogroup" aria-label="Show acidity as" id="unitSeg"><button role="radio" data-u="ph" title="Show acidity as pH">pH</button><button role="radio" data-u="h" title="Show acidity as the hydrogen-ion concentration, 10^−pH, in nanomoles per kilogram of seawater">H⁺</button></div><span class="legend"><i class="sw band"></i>90% parameter range <i class="sw ghost"></i>other scenarios <span class="pin-key" hidden><i class="sw line-b"></i>pinned</span></span></div>
             <canvas id="chartPh" class="chart" role="img" aria-label="Line chart of modelled global surface pH from 1850 to 2100. The same values are in the data table below the charts."></canvas>
           </div>
           <div class="chart-block">
-            <div class="chart-title"><h3>Aragonite saturation (Ω)</h3><span class="legend"><i class="sw ref"></i>Ω = 1</span></div>
+            <div class="chart-title"><h3>Aragonite saturation (Ω)</h3><span class="legend"><i class="sw ref"></i>Ω = 1 <span class="pin-key" hidden><i class="sw line-b"></i>pinned</span></span></div>
             <canvas id="chartOm" class="chart short" role="img" aria-label="Line chart of aragonite saturation state from 1850 to 2100. The same values are in the data table below the charts."></canvas>
           </div>
           <p class="note no-print">Click or drag on a chart to move through time.</p>
@@ -137,7 +137,10 @@
     <div class="card">
       <div class="card-head">
         <h2>Adjust the ocean</h2>
-        <button class="btn soft small" id="resetBtn">Reset</button>
+        <div class="pin-actions">
+          <button class="btn soft small" id="pinBtn" title="Keep the settings on screen now to compare with new ones">Pin settings</button>
+          <button class="btn soft small" id="resetBtn">Reset</button>
+        </div>
       </div>
       <p class="card-sub">Changing a setting re-runs the chemistry in your browser, including the uncertainty range. Try a cold, low-alkalinity sea.</p>
       <div class="region-row">
@@ -155,6 +158,16 @@
         <div class="dial"><label for="sTa">Total alkalinity <output id="oTa"></output></label><input type="range" id="sTa" min="1800" max="2800" step="10"></div>
         <div class="dial"><label for="sTemp">Sea temperature <output id="oTemp"></output></label><input type="range" id="sTemp" min="0" max="32" step="0.5"></div>
         <div class="dial"><label for="sWarm">Warming after 2025 <output id="oWarm"></output></label><input type="range" id="sWarm" min="0" max="0.5" step="0.05"></div>
+      </div>
+      <div class="sens" id="pinBox" hidden>
+        <div class="chart-title"><h3 id="pinTitle">Pinned and current settings in 2025</h3><button class="btn soft small" id="unpinBtn">Remove pin</button></div>
+        <p class="card-sub flush">Change the emissions path or any dial to see how the current settings differ from the pinned ones. Moving the year moves both.</p>
+        <div class="table-wrap">
+          <table class="pin-table">
+            <thead><tr><td></td><th scope="col">Pinned</th><th scope="col">Now</th><th scope="col">Difference</th></tr></thead>
+            <tbody id="pinRows"></tbody>
+          </table>
+        </div>
       </div>
       <div class="sens" id="sensBox">
         <div class="chart-title"><h3 id="sensTitle">What moves pH in 2025?</h3><span class="legend"><i class="sw sens-down"></i>more acidic <i class="sw sens-up"></i>less acidic</span></div>
