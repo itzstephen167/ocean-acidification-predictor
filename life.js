@@ -8,9 +8,9 @@
 
   // Same values as the explorer's region presets, so "Open in the explorer" shows the same Ω.
   const REGIONS = {
-    open: { ta: 2300, temp: 18, note: 'The model default: a mid-latitude open-ocean surface.' },
-    polar: { ta: 2280, temp: 1, note: 'Cold water holds more CO₂, so polar seas start lower and reach corrosive levels first.' },
-    tropical: { ta: 2350, temp: 28, note: 'Warm, high-alkalinity water: the best-buffered surface, and home to most coral reefs.' },
+    open: { label: 'open ocean', ta: 2300, temp: 18, note: 'The model default: a mid-latitude open-ocean surface.' },
+    polar: { label: 'polar', ta: 2280, temp: 1, note: 'Cold water holds more CO₂, so polar seas start lower and reach corrosive levels first.' },
+    tropical: { label: 'tropical', ta: 2350, temp: 28, note: 'Warm, high-alkalinity water: the best-buffered surface, and home to most coral reefs.' },
   };
 
   // Rounded thresholds from the literature, highest first. These are the only hand-entered numbers on the page.
@@ -53,6 +53,54 @@
     return r ? r.year : null;
   }
 
+  /* ---------- chart ---------- */
+  const PAD = { l: 46, r: 20, t: 14, b: 26 };
+  const canvas = $('lifeChart'), ctx = canvas.getContext('2d');
+  let cw = 0, ch = 0;
+  function size() { const r = canvas.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2); cw = r.width; ch = r.height; canvas.width = cw * d; canvas.height = ch * d; ctx.setTransform(d, 0, 0, d, 0, 0); draw(); }
+
+  // Chart colours come from CSS custom properties so the canvas follows dark mode.
+  let C = {};
+  const readColors = () => { const cs = getComputedStyle(document.documentElement); for (const k of ['grid', 'text', 'split', 'split-text', 'cursor', 'dot']) C[k] = cs.getPropertyValue('--chart-' + k).trim(); };
+
+  function draw() {
+    if (!cw) return;
+    const series = rows(), pw = cw - PAD.l - PAD.r, ph = ch - PAD.t - PAD.b;
+    // The axis is the same 0 to 5 as the bar above, so regions can be compared by eye.
+    const X = (y) => PAD.l + (y - YEAR0) / (YEAR1 - YEAR0) * pw, Y = (v) => PAD.t + (1 - v / SCALE) * ph;
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.font = '11px Inter, system-ui, sans-serif'; ctx.textBaseline = 'middle';
+    // grid
+    ctx.strokeStyle = C.grid; ctx.fillStyle = C.text; ctx.lineWidth = 1; ctx.textAlign = 'right';
+    for (let v = 0; v <= SCALE; v++) { ctx.beginPath(); ctx.moveTo(PAD.l, Y(v)); ctx.lineTo(cw - PAD.r, Y(v)); ctx.stroke(); ctx.fillText(v.toFixed(1), PAD.l - 8, Y(v)); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let y = YEAR0; y <= YEAR1; y += 50) ctx.fillText(y, X(y), ch - PAD.b + 8);
+    // projection start
+    const fx = X(M.LAST_OBS_YEAR); ctx.strokeStyle = C.split; ctx.beginPath(); ctx.moveTo(fx, PAD.t); ctx.lineTo(fx, ch - PAD.b); ctx.stroke();
+    ctx.fillStyle = C['split-text']; ctx.textAlign = 'right'; ctx.fillText('observed', fx - 6, PAD.t + 2); ctx.textAlign = 'left'; ctx.fillText('projected', fx + 6, PAD.t + 2);
+    // thresholds, named by the badge on each card below
+    ctx.textBaseline = 'bottom';
+    for (const g of GROUPS) {
+      ctx.strokeStyle = '#e5484d'; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(PAD.l, Y(g.omega)); ctx.lineTo(cw - PAD.r, Y(g.omega)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = C.text; ctx.fillText(`${g.tag}: Ω ${g.omega}`, PAD.l + 6, Y(g.omega) - 3);
+    }
+    // the path, its year marker, and a ring at each crossing
+    ctx.strokeStyle = '#6a4cf5'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+    ctx.beginPath(); series.forEach((r, i) => { const x = X(r.year), y = Y(r.omega_arag); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+    const mx = X(state.year);
+    ctx.strokeStyle = C.cursor; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(mx, PAD.t); ctx.lineTo(mx, ch - PAD.b); ctx.stroke();
+    const dot = (year, r, ink) => { ctx.fillStyle = C.dot; ctx.strokeStyle = ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(X(year), Y(series[year - YEAR0].omega_arag), r, 0, 6.283); ctx.fill(); ctx.stroke(); };
+    for (const g of GROUPS) { const cross = firstBelow(series, g.omega); if (cross !== null && cross !== YEAR0) dot(cross, 4, '#e5484d'); }
+    dot(state.year, 5.5, '#6a4cf5');
+  }
+
+  function dataTable() {
+    $('lifeCaption').textContent = `${$('lifeChartTitle').textContent}, every 10 years. The selected year (${state.year}) is highlighted.`;
+    $('lifeBody').innerHTML = rows().filter((r) => r.year % 10 === 0 || r.year === state.year).map((r) =>
+      `<tr${r.year === state.year ? ' class="now" aria-current="true"' : ''}><td>${r.year}</td><td>${r.omega_arag.toFixed(2)}</td><td>${GROUPS.filter((g) => r.omega_arag < g.omega).map((g) => g.tag).join(', ') || 'None'}</td></tr>`).join('');
+  }
+  $('lifeTableBox').addEventListener('toggle', () => { if ($('lifeTableBox').open) dataTable(); });
+
   /* ---------- render ---------- */
   function render() {
     const series = rows(), now = series[state.year - YEAR0].omega_arag;
@@ -61,6 +109,11 @@
     $('lifeYear').value = state.year;
     $('lifeRegionNote').textContent = REGIONS[state.region].note + ` Ω here is ${now.toFixed(2)}.`;
     $('lifeFill').style.width = Math.min(now / SCALE, 1) * 100 + '%';
+
+    const title = `Aragonite saturation (Ω): ${REGIONS[state.region].label}, ${PRESETS[state.scenario].label.toLowerCase().replace(' emissions', '')} emissions`;
+    if ($('lifeChartTitle').textContent !== title) $('lifeChartTitle').textContent = title;
+    if ($('lifeTableBox').open) dataTable();
+    draw();
 
     const below = GROUPS.filter((g) => now < g.omega);
     $('lifeSummary').textContent = below.length
@@ -101,7 +154,17 @@
   seg('lifeSeg', 's', 'scenario');
   seg('lifeRegion', 'r', 'region');
   $('lifeYear').addEventListener('input', (e) => { state.year = +e.target.value; render(); });
+  const scrub = (e) => { const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left - PAD.l) / (r.width - PAD.l - PAD.r); state.year = Math.round(YEAR0 + Math.min(1, Math.max(0, x)) * (YEAR1 - YEAR0)); render(); };
+  canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); scrub(e); canvas.onpointermove = scrub; });
+  for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, () => { canvas.onpointermove = null; });
 
+  readColors();
+  const recolor = () => { readColors(); draw(); };
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
+  window.addEventListener('themechange', recolor);
+  // Printing switches to the light palette, so the chart is redrawn for paper and again afterwards.
+  window.matchMedia('print').addEventListener('change', recolor);
   render();
+  new ResizeObserver(size).observe(canvas);
   window.__life = { render, rows, state: () => ({ ...state }) };
 })();
