@@ -63,6 +63,6 @@ None of these need outside data. The model's results must not change.
 - [x] 39. Timeline page: shareable links that open at a milestone year, not just a scenario
 - [x] 40. Explorer: pin the current settings and compare them with new ones side by side
 - [x] 41. Marine life page: chart of Ω over time for the chosen region, with the three thresholds marked
-- [ ] 42. Quiz: end-of-run review listing each question with your guess and the model's answer
+- [x] 42. Quiz: end-of-run review listing each question with your guess and the model's answer
 - [ ] 43. Methods page: chart of how much CO₂ rose each year since 1959, worked out from the NOAA Mauna Loa file
 - [ ] 44. Link check script: a Node script that confirms every page's links, anchors and glossary terms point at something that exists

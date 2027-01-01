@@ -8,10 +8,10 @@
   const SCENARIOS = Object.keys(PRESETS);
   // What can be asked: slider range, decimals and the error bands worth 3, 2 and 1 points.
   const KINDS = {
-    pH: { name: 'pH', min: 7.6, max: 8.3, step: 0.01, start: 7.95, dec: 2, bands: [0.02, 0.05, 0.1], pick: (r) => r.pH },
-    omega: { name: 'aragonite saturation (Ω)', min: 1, max: 4, step: 0.05, start: 2.5, dec: 2, bands: [0.15, 0.35, 0.7], pick: (r) => r.omega },
+    pH: { name: 'pH', short: 'pH', min: 7.6, max: 8.3, step: 0.01, start: 7.95, dec: 2, bands: [0.02, 0.05, 0.1], pick: (r) => r.pH },
+    omega: { name: 'aragonite saturation (Ω)', short: 'Ω', min: 1, max: 4, step: 0.05, start: 2.5, dec: 2, bands: [0.15, 0.35, 0.7], pick: (r) => r.omega },
   };
-  const state = { round: 0, score: 0, q: null, locked: false };
+  const state = { round: 0, score: 0, q: null, locked: false, run: [] }; // run: every answered question, for the review
   // Personal best: the highest points-per-round average over a run of at least BEST_MIN rounds, kept on this device.
   const BEST_KEY = 'sour-seas-quiz-best', BEST_MIN = 5;
   const loadBest = () => { try { const b = JSON.parse(localStorage.getItem(BEST_KEY)); return b && typeof b.avg === 'number' ? b : null; } catch (e) { return null; } };
@@ -47,6 +47,7 @@
     ['qzYou', 'qzModel', 'qzOff', 'qzPts'].forEach((id) => { $(id).textContent = '–'; });
     $('qzExplore').href = `explore.html?s=${q.scenario}&y=${q.year}`;
     $('qzCheck').disabled = false; $('qzNext').disabled = true; g.disabled = false;
+    $('qzFinish').disabled = !state.run.length;
   }
   const showGuess = () => { $('qzGuessOut').textContent = (+$('qzGuess').value).toFixed(KINDS[state.q.kind].dec); };
 
@@ -62,6 +63,7 @@
     const answer = k.pick(res), guess = +$('qzGuess').value, off = Math.abs(guess - answer);
     const pts = k.bands.filter((b) => off <= b).length;
     state.round++; state.score += pts;
+    state.run.push({ ...q, guess, answer, off, pts });
 
     const steps = [
       `${Math.round(co2)} ppm in the air brings the surface water to about ${Math.round(sea)} ppm (it lags the air slightly).`,
@@ -70,7 +72,7 @@
     ];
     const lis = [...document.querySelectorAll('#qzSteps li')];
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    $('qzCheck').disabled = true; $('qzGuess').disabled = true;
+    $('qzCheck').disabled = true; $('qzFinish').disabled = true; $('qzGuess').disabled = true;
     $('qzIntro').textContent = 'Computing in your browser…';
     lis.forEach((li, i) => setTimeout(() => {
       lis.forEach((o, j) => { o.classList.toggle('now', j === i); o.classList.toggle('done', j < i); });
@@ -86,12 +88,39 @@
       $('qzVerdict').textContent = ['Way off', 'Ballpark', 'Near', 'Spot on'][pts];
       $('qzVerdict').className = 'badge' + (pts >= 2 ? ' teal' : '');
       $('qzIntro').textContent = `The model's answer for ${q.year}, with the same settings the explorer uses.`;
-      $('qzScore').textContent = state.score;
-      $('qzOf').textContent = `from ${state.round} round${state.round === 1 ? '' : 's'}`;
-      $('qzNext').disabled = false; $('qzNext').focus();
+      showScore();
+      $('qzFinish').disabled = false; $('qzNext').disabled = false; $('qzNext').focus();
       saveBest();
     }
     return { answer, guess, off, pts };
+  }
+
+  function showScore() {
+    $('qzScore').textContent = state.score;
+    $('qzOf').textContent = `from ${state.round} round${state.round === 1 ? '' : 's'}`;
+  }
+
+  /* ================= REVIEW ================= */
+  // Ends the run: lists every answered question. One that is still open is left out.
+  function finish() {
+    const n = state.run.length;
+    if (!n) return;
+    $('qzReviewBadge').textContent = `${state.score} of ${n * 3} points`;
+    const close = state.run.filter((r) => r.pts === 3).length;
+    $('qzReviewSum').textContent = `You answered ${n} question${n === 1 ? '' : 's'} with ${close} spot on, and averaged ${(state.score / n).toFixed(2)} points per round.`;
+    $('qzReviewBody').innerHTML = state.run.map((r, i) => {
+      const k = KINDS[r.kind], path = r.year <= M.LAST_OBS_YEAR ? 'observed CO₂' : PRESETS[r.scenario].label.toLowerCase() + ' path';
+      return `<tr><td>${i + 1}. ${k.short} in ${r.year}, ${path}</td><td>${r.guess.toFixed(k.dec)}</td><td>${r.answer.toFixed(k.dec)}</td><td>${r.off.toFixed(k.dec)}</td><td>${r.pts}</td></tr>`;
+    }).join('');
+    $('qzStage').hidden = true; $('qzReview').hidden = false;
+    $('qzReviewTitle').focus();
+  }
+  function restart() {
+    Object.assign(state, { round: 0, score: 0, run: [] });
+    if (best) best.now = false;
+    $('qzReview').hidden = true; $('qzStage').hidden = false;
+    ask(); showScore(); showBest();
+    $('qzGuess').focus();
   }
 
   /* ================= PERSONAL BEST ================= */
@@ -116,8 +145,10 @@
   $('qzGuess').addEventListener('input', showGuess);
   $('qzCheck').addEventListener('click', check);
   $('qzNext').addEventListener('click', ask);
+  $('qzFinish').addEventListener('click', finish);
+  $('qzAgain').addEventListener('click', restart);
 
   if (best) best.now = false;
   ask(); showBest();
-  window.__quiz = { ask, check, state: () => ({ ...state }), best: () => best && { ...best } };
+  window.__quiz = { ask, check, finish, restart, state: () => ({ ...state }), best: () => best && { ...best } };
 })();

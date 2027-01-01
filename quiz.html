@@ -62,7 +62,7 @@
       <div class="stepper" aria-live="polite"><span class="stepper-label">Score</span><b id="qzScore">0</b>&nbsp;<span class="stepper-label" id="qzOf">from 0 rounds</span></div>
     </div>
 
-    <div class="stage qz-stage">
+    <div class="stage qz-stage" id="qzStage">
       <div class="card">
         <div class="card-head"><h2 id="qzTitle">Question 1</h2><span class="badge purple" id="qzScn">Intermediate</span></div>
         <p class="card-sub" id="qzQuestion"></p>
@@ -74,6 +74,7 @@
         <div class="pump-row">
           <button class="btn primary" id="qzCheck">Lock in my guess</button>
           <button class="btn soft" id="qzNext" disabled>Next question</button>
+          <button class="btn soft" id="qzFinish" disabled>Finish and review</button>
         </div>
       </div>
 
@@ -92,6 +93,24 @@
           <div class="stat"><span class="k">Points</span><span class="v" id="qzPts">–</span><span class="u">out of 3</span></div>
         </div>
         <a class="btn soft small" id="qzExplore" href="explore.html">Open this year in the explorer</a>
+      </div>
+    </div>
+
+    <!-- End-of-run review, shown in place of the question once the run is finished -->
+    <div class="card" id="qzReview" hidden>
+      <div class="card-head"><h2 id="qzReviewTitle" tabindex="-1">Your run</h2><span class="badge purple" id="qzReviewBadge"></span></div>
+      <p class="card-sub" id="qzReviewSum"></p>
+      <div class="data-table">
+        <div class="table-wrap">
+          <table>
+            <caption>Each question, your guess and the model's answer</caption>
+            <thead><tr><th scope="col">Question</th><th scope="col">Your guess</th><th scope="col">Model</th><th scope="col">Off by</th><th scope="col">Points</th></tr></thead>
+            <tbody id="qzReviewBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="pump-row">
+        <button class="btn primary" id="qzAgain">Start a new run</button>
       </div>
     </div>
     <p class="note" id="qzBest" aria-live="polite"></p>

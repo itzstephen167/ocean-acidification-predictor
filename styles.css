@@ -349,6 +349,9 @@ footer { margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--line);
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
 /* ---------- quiz ---------- */
 .qz-stage { margin-top: 0; }
+.qz-stage[hidden] { display: none; }
+#qzReview .table-wrap { max-height: none; }
+#qzReviewTitle:focus { outline: none; }
 .qz-steps { grid-template-columns: 1fr; }
 .qz-stats { margin: 0 0 18px; }
 
