@@ -94,6 +94,26 @@
         <p class="note">Noise and drift values are simulation inputs, not specs of any real product.</p>
       </article>
     </div>
+
+    <div class="card" id="co2-rise">
+      <div class="card-head"><h2>How fast is CO₂ rising?</h2><span class="badge">Measured</span></div>
+      <p class="card-sub">Each bar is how much the yearly average CO₂ at Mauna Loa rose from the year before, in <a class="term" href="glossary.html#ppm">ppm</a>. This is the measured record the model runs on, not a projection.</p>
+      <div class="chart-title"><h3>CO₂ rise each year, 1960–2025</h3><span class="legend"><i class="sw rise"></i>Yearly rise<i class="sw line-b"></i>Decade average</span></div>
+      <canvas id="riseChart" class="chart" role="img" aria-label="Bar chart of the yearly rise in CO₂ at Mauna Loa from 1960 to 2025, with each decade's average marked. The same values are in the data table below."></canvas>
+      <p class="body" id="riseOut" aria-live="polite"></p>
+      <p class="note" id="riseNote"></p>
+      <details class="data-table">
+        <summary>Show the chart data as a table</summary>
+        <div class="table-wrap">
+          <table>
+            <caption>Yearly average CO₂ at Mauna Loa and its rise from the year before.</caption>
+            <thead><tr><th scope="col">Year</th><th scope="col">CO₂ (ppm)</th><th scope="col">Rise (ppm)</th></tr></thead>
+            <tbody id="riseBody"></tbody>
+          </table>
+        </div>
+      </details>
+      <p class="note">Rises are differences between yearly averages in NOAA's file, so they differ slightly from the growth rates NOAA publishes, which compare the start and end of each year. NOAA puts the uncertainty of each yearly average at ±0.12 ppm, and may still revise the latest year.</p>
+    </div>
   </section>
 
   <!-- DOWNLOAD -->
@@ -124,6 +144,7 @@ m.project("high", m.OceanParams(ta_umol_kg=2250, temp_c=22))   # a different reg
   </footer>
 </main>
 
+<script src="assets/data.js"></script>
 <script src="assets/model.js"></script>
 <script src="common.js"></script>
 <script src="methods.js"></script>
